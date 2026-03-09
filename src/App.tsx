@@ -157,7 +157,16 @@ export default function App() {
   // Load products from localStorage if they exist, otherwise use INITIAL_PRODUCTS
   const [products, setProducts] = useState<Product[]>(() => {
     const saved = localStorage.getItem('rc_toy_products');
-    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Only use saved products if the array is not empty
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {
+        console.error("Failed to parse saved products", e);
+      }
+    }
+    return INITIAL_PRODUCTS;
   });
 
   // Save products to localStorage whenever they change
@@ -721,6 +730,10 @@ export default function App() {
                     </ol>
                     <button 
                       onClick={() => {
+                        if (products.length === 0) {
+                          alert('No products to copy! Add some products first.');
+                          return;
+                        }
                         const data = JSON.stringify(products, null, 2);
                         navigator.clipboard.writeText(data);
                         alert('Product data copied to clipboard! Now paste it into INITIAL_PRODUCTS in src/types.ts');
@@ -728,6 +741,17 @@ export default function App() {
                       className="w-full bg-white border border-orange-200 text-orange-600 py-3 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-orange-100 transition-all"
                     >
                       Copy Products JSON
+                    </button>
+                    <button 
+                      onClick={() => {
+                        if (confirm('This will delete all your current changes and restore the original drone list. Continue?')) {
+                          setProducts(INITIAL_PRODUCTS);
+                          localStorage.removeItem('rc_toy_products');
+                        }
+                      }}
+                      className="w-full mt-2 bg-gray-50 border border-gray-200 text-gray-400 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-gray-100 transition-all"
+                    >
+                      Reset to Default Products
                     </button>
                   </div>
 
@@ -920,7 +944,7 @@ export default function App() {
                             <button 
                               onClick={() => {
                                 if (confirm('Delete this product?')) {
-                                  setProducts(products.filter(p => p.id !== product.id));
+                                  setProducts(prev => prev.filter(p => p.id !== product.id));
                                 }
                               }}
                               className="p-2 text-gray-300 hover:text-red-500"
